@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PitchDeck — Stock Pitch Competition</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c23;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --text2: #8b90a0;
+    --text3: #4a4f60;
+    --green: #00d48a;
+    --green-dim: rgba(0,212,138,0.12);
+    --red: #ff5b5b;
+    --red-dim: rgba(255,91,91,0.12);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --blue: #4da3ff;
+    --blue-dim: rgba(77,163,255,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+
+  /* LOGIN */
+  .login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .login-box { width: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 40px; text-align: center; }
+  .login-logo { font-family: 'DM Serif Display', serif; font-size: 28px; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .logo-dot-lg { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .login-sub { font-size: 13px; color: var(--text3); margin-bottom: 32px; }
+  .login-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+  .mode-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 12px; cursor: pointer; transition: all .15s; }
+  .mode-card:hover { border-color: var(--border2); background: var(--surface2); }
+  .mode-card.selected { border-color: var(--green); background: var(--green-dim); }
+  .mode-icon { font-size: 24px; margin-bottom: 8px; }
+  .mode-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .mode-desc { font-size: 11px; color: var(--text3); margin-top: 3px; }
+  .judge-code-wrap { margin-bottom: 18px; text-align: left; }
+  .judge-code-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .code-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'DM Mono', monospace; font-size: 22px; padding: 12px; text-align: center; letter-spacing: .25em; outline: none; transition: border-color .15s; }
+  .code-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(0,212,138,0.1); }
+  .code-error { font-size: 12px; color: var(--red); margin-top: 6px; display: none; }
+  .login-btn { width: 100%; padding: 13px; background: var(--green); color: #000; border: none; border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+  .login-btn:hover { opacity: .85; }
+
+  /* APP */
+  .app { display: none; flex-direction: column; min-height: 100vh; }
+  .app.visible { display: flex; }
+  .topbar { height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 24px; flex-shrink: 0; position: sticky; top: 0; z-index: 10; gap: 0; }
+  .topbar-logo { font-family: 'DM Serif Display', serif; font-size: 18px; display: flex; align-items: center; gap: 8px; margin-right: 28px; flex-shrink: 0; }
+  .logo-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .topbar-nav { display: flex; gap: 2px; flex: 1; }
+  .tnav-item { display: flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: var(--radius-sm); color: var(--text2); cursor: pointer; font-size: 13px; transition: all .15s; border: 1px solid transparent; }
+  .tnav-item:hover { background: var(--surface2); color: var(--text); }
+  .tnav-item.active { background: var(--green-dim); color: var(--green); border-color: rgba(0,212,138,0.2); }
+  .tnav-icon { width: 15px; height: 15px; flex-shrink: 0; opacity: .7; }
+  .tnav-item.active .tnav-icon { opacity: 1; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .role-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: .05em; }
+  .role-badge.participant { background: var(--blue-dim); color: var(--blue); }
+  .role-badge.judge { background: var(--amber-dim); color: var(--amber); }
+  .logout-btn { font-size: 12px; color: var(--text3); cursor: pointer; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); transition: all .15s; }
+  .logout-btn:hover { color: var(--text); border-color: var(--border2); }
+
+  .main { flex: 1; overflow-y: auto; }
+  .page-header { padding: 32px 36px 0; display: flex; align-items: flex-start; justify-content: space-between; }
+  .page-title { font-family: 'DM Serif Display', serif; font-size: 28px; font-weight: 400; line-height: 1.2; }
+  .page-sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
+  .content { padding: 24px 36px 48px; }
+
+  .view { display: none; }
+  .view.active { display: block; animation: fadeUp .25s ease both; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* STATS */
+  .stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .stat-label { font-size: 11px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .stat-value { font-size: 26px; font-weight: 600; font-family: 'DM Mono', monospace; }
+  .stat-delta { font-size: 12px; margin-top: 3px; color: var(--text3); }
+  .stat-delta.up { color: var(--green); }
+
+  /* BANNER */
+  .comp-banner { background: linear-gradient(135deg,rgba(0,212,138,.06),rgba(77,163,255,.06)); border: 1px solid rgba(0,212,138,.12); border-radius: var(--radius); padding: 18px 22px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; }
+  .comp-name { font-family: 'DM Serif Display', serif; font-size: 18px; }
+  .comp-meta { font-size: 12px; color: var(--text2); margin-top: 3px; }
+  .comp-dl-val { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--amber); text-align: right; }
+  .comp-dl-label { font-size: 11px; color: var(--text3); text-align: right; margin-top: 2px; }
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .tag { font-size: 11px; padding: 3px 9px; border-radius: 20px; background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+
+  /* PORTFOLIO ROW */
+  .pitches-grid { display: grid; gap: 10px; }
+  .portfolio-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; transition: border-color .15s, background .15s; }
+  .portfolio-row:hover { border-color: var(--border2); background: var(--surface2); }
+  .portfolio-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+  .portfolio-name { font-size: 15px; font-weight: 600; }
+  .portfolio-meta { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .score-big { font-family: 'DM Mono', monospace; font-size: 28px; font-weight: 500; }
+  .tickers-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .ticker-chip { font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border2); background: var(--surface2); display: flex; align-items: center; gap: 5px; }
+  .ticker-chip .cdot { width: 6px; height: 6px; border-radius: 50%; }
+  .cdot.long { background: var(--green); }
+  .cdot.short { background: var(--red); }
+  .portfolio-thesis { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .stage-pill { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+  .stage-pending { background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
+  .stage-scored  { background: var(--blue-dim); color: var(--blue); }
+  .stage-winner  { background: var(--green-dim); color: var(--green); }
+
+  /* LEADERBOARD */
+  .lb-table { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .lb-head { display: grid; grid-template-columns: 48px 1fr 80px 100px 90px; gap: 12px; padding: 10px 20px; border-bottom: 1px solid var(--border); }
+  .lb-hcell { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; }
+  .lb-hcell.r { text-align: right; }
+  .lb-row-item { display: grid; grid-template-columns: 48px 1fr 80px 100px 90px; gap: 12px; padding: 13px 20px; border-bottom: 1px solid var(--border); align-items: center; cursor: pointer; transition: background .12s; }
+  .lb-row-item:last-child { border-bottom: none; }
+  .lb-row-item:hover { background: var(--surface2); }
+  .lb-rank { font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500; text-align: center; }
+  .r1{color:#ffd700}.r2{color:#c0c0c0}.r3{color:#cd7f32}
+  .lb-team { font-size: 13px; font-weight: 500; }
+  .lb-tickers { font-size: 11px; color: var(--text2); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .lb-cell { font-size: 13px; text-align: right; font-family: 'DM Mono', monospace; }
+  .lb-cell.green { color: var(--green); }
+  .bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .mini-bar { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .mini-fill { height: 100%; border-radius: 2px; background: var(--green); }
+  .mini-num { font-size: 13px; font-family: 'DM Mono', monospace; min-width: 28px; text-align: right; }
+
+  /* SUBMIT */
+  .submit-wrap { max-width: 680px; }
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; margin-bottom: 14px; }
+  .form-card-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); margin-bottom: 18px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-full { grid-column: 1/-1; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; }
+  .form-hint { font-size: 11px; color: var(--text3); }
+  .form-input, .form-select, .form-textarea { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'Outfit', sans-serif; font-size: 13px; padding: 10px 12px; outline: none; transition: border-color .15s; width: 100%; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(0,212,138,.08); }
+  .form-input::placeholder, .form-textarea::placeholder { color: var(--text3); }
+  .form-select option { background: var(--surface2); }
+  .form-textarea { resize: none; height: 90px; }
+
+  .stocks-list { display: grid; gap: 7px; margin-bottom: 12px; min-height: 20px; }
+  .stock-row { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; display: grid; grid-template-columns: 62px 1fr 80px 170px 28px; gap: 10px; align-items: center; }
+  .sr-ticker { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; }
+  .sr-company { font-size: 12px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sr-info { font-size: 12px; }
+  .sr-info.long { color: var(--green); }
+  .sr-info.short { color: var(--red); }
+  .alloc-wrap { display: flex; flex-direction: column; gap: 3px; }
+  .alloc-slider { width: 100%; accent-color: var(--green); cursor: pointer; height: 4px; }
+  .alloc-labels { display: flex; justify-content: space-between; align-items: center; }
+  .alloc-pct { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; color: var(--green); }
+  .alloc-gbp { font-size: 11px; color: var(--text3); }
+  .remove-stock { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text3); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all .12s; line-height: 1; }
+  .remove-stock:hover { background: var(--red-dim); color: var(--red); border-color: var(--red); }
+  .add-stock-row { display: grid; grid-template-columns: 80px 1fr 90px 80px auto; gap: 10px; align-items: end; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; }
+  .add-btn-sm { padding: 10px 14px; background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,212,138,.3); border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all .12s; }
+  .add-btn-sm:hover { background: rgba(0,212,138,.2); }
+  .alloc-tracker { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 14px; }
+  .alloc-bar-outer { flex: 1; height: 6px; background: var(--border2); border-radius: 3px; overflow: hidden; }
+  .alloc-bar-fill { height: 100%; border-radius: 3px; transition: width .2s, background .2s; background: var(--green); }
+  .alloc-bar-fill.over { background: var(--red); }
+  .alloc-summary { font-size: 13px; font-family: 'DM Mono', monospace; white-space: nowrap; min-width: 48px; text-align: right; }
+  .alloc-cash { font-size: 11px; color: var(--text3); white-space: nowrap; }
+  .winner-btn { width: 100%; padding: 11px; background: rgba(255,215,0,0.1); color: #ffd700; border: 1px solid rgba(255,215,0,0.3); border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; margin-top: 10px; }
+  .winner-btn:hover { background: rgba(255,215,0,0.18); }
+  .winner-btn.is-winner { background: rgba(255,215,0,0.15); border-color: #ffd700; }
+  .delete-btn { font-size: 12px; color: var(--red); cursor: pointer; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--red-dim); background: var(--red-dim); transition: all .15s; }
+  .delete-btn:hover { background: rgba(255,91,91,0.2); }
+
+  .file-drop { border: 1px dashed var(--border2); border-radius: var(--radius-sm); padding: 28px; text-align: center; cursor: pointer; transition: all .15s; background: var(--surface2); }
+  .file-drop:hover,.file-drop.dragover { border-color: var(--green); background: var(--green-dim); }
+  .file-drop-icon { font-size: 30px; margin-bottom: 8px; }
+  .file-drop-text { font-size: 13px; color: var(--text2); }
+  .file-drop-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .file-chosen { font-size: 13px; color: var(--green); margin-top: 8px; display: none; }
+  .submit-final-btn { width: 100%; padding: 13px; background: var(--green); color: #000; border: none; border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+  .submit-final-btn:hover { opacity: .85; }
+
+  /* MY PITCHES */
+  .portfolio-detail { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 14px; }
+  .pd-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+  .pd-title { font-family: 'DM Serif Display', serif; font-size: 20px; }
+  .pd-meta { font-size: 12px; color: var(--text2); margin-top: 3px; }
+  .pd-score { font-family: 'DM Mono', monospace; font-size: 38px; font-weight: 500; color: var(--green); }
+  .holdings-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 14px 0; }
+  .holdings-table th { text-align: left; padding: 6px 10px; font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--border); }
+  .holdings-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--text2); }
+  .holdings-table tr:last-child td { border-bottom: none; }
+  .holdings-table td:first-child { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--text); }
+  .breakdown-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-top: 16px; }
+  .breakdown-cell { background: var(--surface2); border-radius: 8px; padding: 12px; text-align: center; }
+  .breakdown-num { font-size: 20px; font-weight: 600; font-family: 'DM Mono', monospace; color: var(--amber); }
+  .breakdown-lbl { font-size: 10px; color: var(--text3); margin-top: 2px; text-transform: capitalize; }
+  .feedback-quote { background: var(--surface2); border-radius: 8px; padding: 14px 16px; margin-top: 14px; font-size: 13px; color: var(--text2); line-height: 1.75; font-style: italic; border-left: 3px solid var(--amber); }
+
+  /* JUDGE */
+  .judge-layout { display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
+  .judge-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .jc-hdr { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; }
+  .jc-team { font-family: 'DM Serif Display', serif; font-size: 22px; }
+  .jc-meta { font-size: 12px; color: var(--text2); margin-top: 3px; }
+  .jc-score { font-family: 'DM Mono', monospace; font-size: 32px; font-weight: 500; }
+  .jc-score-sub { font-size: 11px; color: var(--text3); margin-top: 2px; text-align: right; }
+  .jc-sec { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .jc-sec-lbl { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+  .holding-mini { display: flex; align-items: center; gap: 10px; background: var(--surface2); border-radius: 8px; padding: 9px 12px; margin-bottom: 6px; }
+  .holding-mini:last-child { margin-bottom: 0; }
+  .hm-ticker { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; width: 58px; }
+  .hm-company { font-size: 12px; color: var(--text2); flex: 1; }
+  .hm-dir { font-size: 11px; font-weight: 600; text-transform: uppercase; }
+  .hm-dir.long { color: var(--green); }
+  .hm-dir.short { color: var(--red); }
+  .hm-target { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text3); margin-left: auto; }
+  .hm-date { font-size: 10px; color: var(--text3); margin-left: 8px; }
+  .rubric-sec { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .rubric-item { margin-bottom: 14px; }
+  .rubric-item:last-child { margin-bottom: 0; }
+  .rubric-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .rubric-name { font-size: 13px; font-weight: 500; }
+  .rubric-desc { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .rubric-val { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--text2); }
+  .stars { display: flex; gap: 5px; }
+  .star { width: 30px; height: 30px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border2); background: var(--surface2); display: flex; align-items: center; justify-content: center; transition: all .12s; }
+  .star:hover { border-color: var(--amber); background: var(--amber-dim); }
+  .star.on { border-color: var(--amber); background: var(--amber-dim); }
+  .fb-sec { padding: 16px 20px; }
+  .fb-sec textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'Outfit', sans-serif; font-size: 13px; padding: 10px 12px; resize: none; height: 90px; outline: none; transition: border-color .15s; }
+  .fb-sec textarea:focus { border-color: var(--border2); }
+  .save-btn { margin-top: 10px; width: 100%; padding: 10px; background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,212,138,.3); border-radius: var(--radius-sm); font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }
+  .save-btn:hover { background: rgba(0,212,138,.2); }
+
+  .queue-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .queue-hdr { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; }
+  .queue-item { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .12s; display: flex; justify-content: space-between; align-items: center; }
+  .queue-item:last-child { border-bottom: none; }
+  .queue-item:hover { background: var(--surface2); }
+  .queue-item.selected { background: var(--green-dim); border-left: 2px solid var(--green); }
+  .qi-team { font-size: 13px; font-weight: 500; }
+  .qi-stocks { font-size: 11px; color: var(--text2); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .qi-score { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text3); }
+
+  /* MISC */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .btn { padding: 8px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; font-family: 'Outfit', sans-serif; border: 1px solid var(--border2); background: var(--surface2); color: var(--text); }
+  .btn:hover { background: rgba(255,255,255,.06); }
+  .btn-green { background: var(--green-dim); color: var(--green); border-color: rgba(0,212,138,.3); }
+  .btn-green:hover { background: rgba(0,212,138,.2); }
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--text3); font-size: 13px; }
+  .notice { font-size: 11px; color: var(--text3); background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; margin-top: 8px; }
+
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 11px 16px; font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 9px; transform: translateY(16px); opacity: 0; pointer-events: none; transition: all .22s; z-index: 999; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-screen" id="login-screen">
+  <div class="login-box">
+    <div class="login-logo"><div class="logo-dot-lg"></div>PitchDeck</div>
+    <div class="login-sub">Finance Society · Portfolio Pitch Competition</div>
+    <div class="login-modes">
+      <div class="mode-card selected" id="mode-participant" onclick="selectMode('participant')">
+        <div class="mode-icon">📊</div>
+        <div class="mode-title">Participant</div>
+        <div class="mode-desc">Submit & track your portfolio</div>
+      </div>
+      <div class="mode-card" id="mode-judge" onclick="selectMode('judge')">
+        <div class="mode-icon">⚖️</div>
+        <div class="mode-title">Judge</div>
+        <div class="mode-desc">Score team submissions</div>
+      </div>
+    </div>
+    <div id="judge-code-wrap" style="display:none" class="judge-code-wrap">
+      <div class="judge-code-label">Judge access code</div>
+      <input class="code-input" id="judge-code-input" type="password" maxlength="4" placeholder="••••" oninput="document.getElementById('code-error').style.display='none'">
+      <div class="code-error" id="code-error">Incorrect code — please try again.</div>
+    </div>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">Enter as Participant →</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="topbar-logo"><div class="logo-dot"></div>PitchDeck</div>
+    <nav class="topbar-nav" id="topbar-nav"></nav>
+    <div class="topbar-right">
+      <span class="role-badge participant" id="role-badge">Participant</span>
+      <span class="logout-btn" onclick="logout()">Sign out</span>
+    </div>
+  </header>
+  <div class="main">
+    <div class="view active" id="view-dashboard"></div>
+    <div class="view" id="view-leaderboard"></div>
+    <div class="view" id="view-submit"></div>
+    <div class="view" id="view-mypitches"></div>
+    <div class="view" id="view-judge"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div class="toast-dot"></div><span id="toast-msg"></span></div>
+
+<script>
+const JUDGE_CODE = '2424';
+let currentRole = 'participant';
+let selectedMode = 'participant';
+let selectedPortfolioId = null;
+let pendingStocks = [];
+let judgeScores = {};
+
+const portfolios = [
+  { id:1, team:'Team Meridian', thesis:'Concentrated conviction in AI infrastructure and consumer staples rotation. Long the picks-and-shovels of the AI buildout; long defensive compounders as macro hedge.', holdings:[{ticker:'NVDA',company:'NVIDIA Corp.',direction:'long',target:720,alloc:35,submittedAt:'2024-10-14'},{ticker:'MSFT',company:'Microsoft Corp.',direction:'long',target:480,alloc:30,submittedAt:'2024-10-14'},{ticker:'ULVR',company:'Unilever plc',direction:'long',target:5200,alloc:20,submittedAt:'2024-10-14'},{ticker:'TSLA',company:'Tesla Inc.',direction:'short',target:140,alloc:10,submittedAt:'2024-10-14'}], deckName:'meridian_deck.pdf', submittedAt:'2024-10-14T09:32:00', score:91, breakdown:{thesis:5,valuation:5,risk:4,presentation:5}, feedback:'Outstanding portfolio construction. The AI infrastructure thesis is exceptionally well-supported. TSLA short bear case is the strongest we have seen. 3-month targets are ambitious but well-reasoned with clear near-term catalysts identified. Position sizing commentary would strengthen the deck further.', status:'scored', mine:false },
+  { id:2, team:'Team Atlas', thesis:'Value rotation into unloved UK mid-caps with strong FCF generation. Market is over-penalising UK-listed names; we see re-rating over 2–3 years as rates normalise.', holdings:[{ticker:'BARC',company:'Barclays plc',direction:'long',target:230,alloc:40,submittedAt:'2024-10-15'},{ticker:'IMB',company:'Imperial Brands',direction:'long',target:2600,alloc:35,submittedAt:'2024-10-15'},{ticker:'RIO',company:'Rio Tinto',direction:'short',target:4200,alloc:25,submittedAt:'2024-10-15'}], deckName:'atlas_deck.pdf', submittedAt:'2024-10-15T14:11:00', score:82, breakdown:{thesis:4,valuation:4,risk:4,presentation:4}, feedback:'Solid contrarian UK thesis. Barclays and IMB long cases are well-constructed. The RIO short needs more supply-side analysis — Simandou timeline risk is only briefly mentioned.', status:'scored', mine:false },
+  { id:3, team:'Team Vega', thesis:'Healthcare innovation and energy transition. Long biotech with near-term pipeline catalysts and renewable infrastructure as the energy transition accelerates.', holdings:[{ticker:'GSK',company:'GSK plc',direction:'long',target:1950,alloc:40,submittedAt:'2024-10-16'},{ticker:'AZN',company:'AstraZeneca',direction:'long',target:14000,alloc:40,submittedAt:'2024-10-16'},{ticker:'SSE',company:'SSE plc',direction:'long',target:2100,alloc:15,submittedAt:'2024-10-16'}], deckName:'vega_deck.pdf', submittedAt:'2024-10-16T10:45:00', score:null, breakdown:{thesis:0,valuation:0,risk:0,presentation:0}, feedback:'', status:'pending', mine:true },
+  { id:4, team:'Team Sigma', thesis:'Global consumer recovery — names still trading below pre-pandemic valuations on a forward multiple basis despite strong earnings recovery.', holdings:[{ticker:'IAG',company:'Intl Airlines Group',direction:'long',target:320,alloc:45,submittedAt:'2024-10-17'},{ticker:'RCL',company:'Royal Caribbean',direction:'long',target:180,alloc:35,submittedAt:'2024-10-17'},{ticker:'BURB',company:'Burberry Group',direction:'short',target:680,alloc:20,submittedAt:'2024-10-17'}], deckName:'sigma_deck.pdf', submittedAt:'2024-10-17T16:22:00', score:null, breakdown:{thesis:0,valuation:0,risk:0,presentation:0}, feedback:'', status:'pending', mine:true },
+];
+
+portfolios.forEach(p => { judgeScores[p.id] = { ...p.breakdown, feedback: p.feedback }; });
+selectedPortfolioId = portfolios[0].id;
+
+// ── LOGIN ──
+function selectMode(mode) {
+  selectedMode = mode;
+  document.getElementById('mode-participant').classList.toggle('selected', mode==='participant');
+  document.getElementById('mode-judge').classList.toggle('selected', mode==='judge');
+  document.getElementById('judge-code-wrap').style.display = mode==='judge' ? 'block' : 'none';
+  document.getElementById('login-btn').textContent = mode==='participant' ? 'Enter as Participant →' : 'Enter as Judge →';
+  document.getElementById('code-error').style.display = 'none';
+  if (mode==='participant') document.getElementById('judge-code-input').value = '';
+}
+
+function doLogin() {
+  if (selectedMode === 'judge') {
+    if (document.getElementById('judge-code-input').value !== JUDGE_CODE) {
+      document.getElementById('code-error').style.display = 'block';
+      return;
+    }
+  }
+  currentRole = selectedMode;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  const badge = document.getElementById('role-badge');
+  badge.textContent = currentRole === 'judge' ? 'Judge' : 'Participant';
+  badge.className = 'role-badge ' + currentRole;
+  buildNav();
+  navigate('dashboard');
+}
+
+function logout() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('judge-code-input').value = '';
+  selectMode('participant');
+}
+
+// ── NAV ──
+function buildNav() {
+  const pNav = [
+    { id:'dashboard', label:'Dashboard', ico:'<rect x="1" y="1" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/>' },
+    { id:'leaderboard', label:'Leaderboard', ico:'<path d="M8 2v12M4 6v8M12 4v10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' },
+    { id:'submit', label:'Submit portfolio', ico:'<path d="M8 2v9M5 8l3 3 3-3M2 13h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+    { id:'mypitches', label:'My submissions', ico:'<path d="M3 3h10M3 6h7M3 9h10M3 12h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' },
+  ];
+  const jNav = [
+    { id:'dashboard', label:'Dashboard', ico:'<rect x="1" y="1" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/>' },
+    { id:'leaderboard', label:'Leaderboard', ico:'<path d="M8 2v12M4 6v8M12 4v10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' },
+    { id:'judge', label:'Score portfolios', ico:'<path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' },
+  ];
+  const items = currentRole === 'judge' ? jNav : pNav;
+  document.getElementById('topbar-nav').innerHTML = items.map(n =>
+    `<div class="tnav-item" id="tnav-${n.id}" onclick="navigate('${n.id}')">
+      <svg class="tnav-icon" viewBox="0 0 16 16" fill="none">${n.ico}</svg>${n.label}
+    </div>`).join('');
+}
+
+function navigate(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tnav-item').forEach(n => n.classList.remove('active'));
+  const el = document.getElementById('view-'+view);
+  if (!el) return;
+  el.classList.add('active');
+  const tn = document.getElementById('tnav-'+view);
+  if (tn) tn.classList.add('active');
+  currentView = view;
+  if (view==='dashboard') renderDashboard();
+  else if (view==='leaderboard') renderLeaderboard();
+  else if (view==='submit') renderSubmitForm();
+  else if (view==='mypitches') renderMyPitches();
+  else if (view==='judge') renderJudge();
+}
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  const scored = portfolios.filter(p=>p.score!==null);
+  const top = scored.length ? [...scored].sort((a,b)=>b.score-a.score)[0] : null;
+  const avg = scored.length ? Math.round(scored.reduce((s,p)=>s+p.score,0)/scored.length) : '—';
+  document.getElementById('view-dashboard').innerHTML = `
+    <div class="page-header">
+      <div><div class="page-title">Dashboard</div><div class="page-sub">Autumn 2024 · Portfolio pitch competition</div></div>
+      ${currentRole==='participant'?'<button class="btn btn-green" onclick="navigate(\'submit\')">+ Submit portfolio</button>':''}
+    </div>
+    <div class="content">
+      <div class="comp-banner">
+        <div>
+          <div class="comp-name">Autumn Portfolio Pitch Competition</div>
+          <div class="comp-meta">Sponsored by Barclays Investment Bank · ${portfolios.length} portfolios submitted</div>
+          <div class="tag-row"><span class="tag">Equities</span><span class="tag">Long / Short</span><span class="tag">3–5 stocks</span><span class="tag">3-month targets</span><span class="tag">PDF deck required</span></div>
+        </div>
+        <div><div class="comp-dl-val">Nov 8, 2024</div><div class="comp-dl-label">Submission deadline</div></div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-label">Portfolios</div><div class="stat-value">${portfolios.length}</div><div class="stat-delta">submitted</div></div>
+        <div class="stat-card"><div class="stat-label">Scored</div><div class="stat-value">${scored.length}</div><div class="stat-delta up">of ${portfolios.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Avg score</div><div class="stat-value">${avg}</div><div class="stat-delta">out of 100</div></div>
+        <div class="stat-card"><div class="stat-label">Leader</div><div class="stat-value">${top?top.score:'—'}</div><div class="stat-delta up">${top?top.team:'—'}</div></div>
+      </div>
+      <div class="section-header"><div class="section-title">All portfolios</div><button class="btn" onclick="navigate('leaderboard')">Full leaderboard →</button></div>
+      <div class="pitches-grid">${portfolios.map(portfolioRowHTML).join('')}</div>
+    </div>`;
+}
+
+function portfolioRowHTML(p) {
+  const sc = {pending:'stage-pending',scored:'stage-scored',winner:'stage-winner'}[p.status]||'stage-pending';
+  const sl = {pending:'Awaiting scores',scored:'Scored',winner:'★ Winner'}[p.status]||'Pending';
+  return `<div class="portfolio-row">
+    <div class="portfolio-top">
+      <div>
+        <div class="portfolio-name">${p.team}</div>
+        <div class="portfolio-meta">Submitted ${new Date(p.submittedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${p.holdings.length} positions · ${p.holdings.reduce((s,h)=>s+(h.alloc||0),0)}% allocated</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="stage-pill ${sc}">${sl}</span>
+        ${p.score!==null?`<span class="score-big" style="color:${p.score>=85?'var(--green)':p.score>=70?'var(--amber)':'var(--text2)'}">${p.score}</span>`:''}
+      </div>
+    </div>
+    <div class="tickers-row">${p.holdings.map(h=>`<span class="ticker-chip"><span class="cdot ${h.direction}"></span>${h.ticker}</span>`).join('')}</div>
+    <div class="portfolio-thesis">${p.thesis.slice(0,150)}${p.thesis.length>150?'…':''}</div>
+  </div>`;
+}
+
+// ── LEADERBOARD ──
+function renderLeaderboard() {
+  const scored = [...portfolios].filter(p=>p.score!==null).sort((a,b)=>b.score-a.score);
+  const unscored = portfolios.filter(p=>p.score===null);
+  const all = [...scored,...unscored];
+  const max = scored.length ? scored[0].score : 100;
+  document.getElementById('view-leaderboard').innerHTML = `
+    <div class="page-header"><div><div class="page-title">Leaderboard</div><div class="page-sub">Ranked by composite judge score</div></div></div>
+    <div class="content">
+      <div class="lb-table">
+        <div class="lb-head">
+          <div class="lb-hcell">#</div><div class="lb-hcell">Team</div>
+          <div class="lb-hcell r">Positions</div><div class="lb-hcell r">Score</div><div class="lb-hcell"></div>
+        </div>
+        ${all.map((p,i)=>{
+          const rank=i+1, rc=rank===1?'r1':rank===2?'r2':rank===3?'r3':'';
+          const rs=rank<=3?['🥇','🥈','🥉'][rank-1]:rank;
+          const pct=p.score!==null?(p.score/max*100).toFixed(0):0;
+          return `<div class="lb-row-item">
+            <div class="lb-rank ${rc}">${rs}</div>
+            <div><div class="lb-team">${p.team}</div><div class="lb-tickers">${p.holdings.map(h=>h.ticker).join(' · ')}</div></div>
+            <div class="lb-cell">${p.holdings.length}</div>
+            <div class="lb-cell ${p.score?'green':''}">${p.score!==null?p.score:'—'}</div>
+            <div class="bar-wrap"><div class="mini-bar"><div class="mini-fill" style="width:${pct}%"></div></div><div class="mini-num">${p.score!==null?p.score:'—'}</div></div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+// ── SUBMIT FORM ──
+const FUND = 1000000;
+
+function totalAlloc() { return pendingStocks.reduce((s,x)=>s+(x.alloc||0),0); }
+
+function renderSubmitForm() {
+  pendingStocks = [];
+  document.getElementById('view-submit').innerHTML = `
+    <div class="page-header"><div><div class="page-title">Submit your portfolio</div><div class="page-sub">3–5 positions required · 3-month targets · £1,000,000 fund · Deadline Nov 8, 2024</div></div></div>
+    <div class="content"><div class="submit-wrap">
+      <div class="form-card">
+        <div class="form-card-title">Team details</div>
+        <div class="form-grid">
+          <div class="form-group form-full"><label class="form-label">Team name</label><input class="form-input" id="f-team" type="text" placeholder="e.g. Team Meridian"></div>
+          <div class="form-group form-full"><label class="form-label">Portfolio thesis</label><textarea class="form-textarea" id="f-thesis" placeholder="Describe your overall investment approach and the logic connecting your positions..."></textarea></div>
+        </div>
+      </div>
+      <div class="form-card">
+        <div class="form-card-title">Holdings <span style="font-weight:400;color:var(--text3)">(3–5 positions · allocate up to £1,000,000)</span></div>
+        <div class="alloc-tracker" id="alloc-tracker">
+          <div class="alloc-bar-outer"><div class="alloc-bar-fill" id="alloc-bar" style="width:0%"></div></div>
+          <div class="alloc-summary" id="alloc-summary" style="color:var(--text3)">0%</div>
+          <div class="alloc-cash" id="alloc-cash">£1,000,000 cash</div>
+        </div>
+        <div class="stocks-list" id="stocks-list"><div style="font-size:13px;color:var(--text3)">No positions added yet.</div></div>
+        <div class="add-stock-row">
+          <div class="form-group"><div class="form-label">Ticker</div><input class="form-input" id="ns-ticker" type="text" placeholder="AAPL" maxlength="6" style="text-transform:uppercase"></div>
+          <div class="form-group"><div class="form-label">Company</div><input class="form-input" id="ns-company" type="text" placeholder="Apple Inc."></div>
+          <div class="form-group"><div class="form-label">Direction</div><select class="form-select" id="ns-dir"><option value="long">Long</option><option value="short">Short</option></select></div>
+          <div class="form-group"><div class="form-label">3m target</div><input class="form-input" id="ns-target" type="number" placeholder="245"></div>
+          <button class="add-btn-sm" onclick="addStock()">+ Add</button>
+        </div>
+        <div class="notice">Submission date is recorded automatically. Do not enter current price — judges will compare 3-month targets against market prices independently at competition close.</div>
+      </div>
+      <div class="form-card">
+        <div class="form-card-title">Pitch deck (PDF)</div>
+        <div class="file-drop" id="file-drop" onclick="document.getElementById('f-file').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="fileDrop(event)">
+          <div class="file-drop-icon">📄</div>
+          <div class="file-drop-text">Click to upload or drag & drop your deck</div>
+          <div class="file-drop-sub">PDF only · Max 20MB · Full portfolio in one file</div>
+          <div class="file-chosen" id="file-chosen"></div>
+        </div>
+        <input type="file" id="f-file" accept=".pdf" style="display:none" onchange="fileChosen(this)">
+      </div>
+      <button class="submit-final-btn" onclick="submitPortfolio()">Submit portfolio →</button>
+    </div></div>`;
+}
+
+function fmtGbp(n) { return '£' + Math.round(n).toLocaleString('en-GB'); }
+
+function updateAllocTracker() {
+  const used = totalAlloc();
+  const bar = document.getElementById('alloc-bar');
+  const summary = document.getElementById('alloc-summary');
+  const cash = document.getElementById('alloc-cash');
+  if (!bar) return;
+  const pct = Math.min(used, 100);
+  bar.style.width = pct + '%';
+  bar.classList.toggle('over', used > 100);
+  summary.textContent = used + '%';
+  summary.style.color = used > 100 ? 'var(--red)' : used === 100 ? 'var(--green)' : 'var(--text2)';
+  const cashVal = Math.max(0, FUND - (used / 100 * FUND));
+  cash.textContent = used > 100 ? 'Over-allocated!' : fmtGbp(cashVal) + ' cash';
+  cash.style.color = used > 100 ? 'var(--red)' : 'var(--text3)';
+}
+
+function setAlloc(i, val) {
+  pendingStocks[i].alloc = parseInt(val);
+  const lbl = document.getElementById('alloc-lbl-' + i);
+  const gbp = document.getElementById('alloc-gbp-' + i);
+  if (lbl) lbl.textContent = val + '%';
+  if (gbp) gbp.textContent = fmtGbp(parseInt(val) / 100 * FUND);
+  updateAllocTracker();
+}
+
+function addStock() {
+  const ticker = (document.getElementById('ns-ticker').value||'').trim().toUpperCase();
+  const company = (document.getElementById('ns-company').value||'').trim();
+  const dir = document.getElementById('ns-dir').value;
+  const target = document.getElementById('ns-target').value.trim();
+  if (!ticker||!company) { showToast('Enter ticker and company name'); return; }
+  if (pendingStocks.length >= 5) { showToast('Maximum 5 positions per portfolio'); return; }
+  if (pendingStocks.find(s=>s.ticker===ticker)) { showToast(ticker+' already added'); return; }
+  const remaining = Math.max(0, 100 - totalAlloc());
+  const defaultAlloc = Math.min(remaining, 20);
+  pendingStocks.push({ ticker, company, direction:dir, target:target?parseFloat(target):null, alloc:defaultAlloc, submittedAt:new Date().toISOString().slice(0,10) });
+  document.getElementById('ns-ticker').value='';
+  document.getElementById('ns-company').value='';
+  document.getElementById('ns-target').value='';
+  renderStocksList();
+}
+
+function removeStock(i) { pendingStocks.splice(i,1); renderStocksList(); }
+
+function renderStocksList() {
+  const el = document.getElementById('stocks-list');
+  if (!el) return;
+  if (!pendingStocks.length) { el.innerHTML='<div style="font-size:13px;color:var(--text3)">No positions added yet.</div>'; updateAllocTracker(); return; }
+  el.innerHTML = pendingStocks.map((s,i)=>`
+    <div class="stock-row">
+      <div class="sr-ticker">${s.ticker}</div>
+      <div class="sr-company">${s.company}</div>
+      <div class="sr-info ${s.direction}">${s.direction.toUpperCase()}${s.target?' · $'+s.target:''}</div>
+      <div class="alloc-wrap">
+        <input type="range" class="alloc-slider" min="0" max="100" step="1" value="${s.alloc||0}" oninput="setAlloc(${i},this.value)">
+        <div class="alloc-labels">
+          <span class="alloc-pct" id="alloc-lbl-${i}">${s.alloc||0}%</span>
+          <span class="alloc-gbp" id="alloc-gbp-${i}">${fmtGbp((s.alloc||0)/100*FUND)}</span>
+        </div>
+      </div>
+      <button class="remove-stock" onclick="removeStock(${i})">×</button>
+    </div>`).join('');
+  updateAllocTracker();
+}
+
+function fileChosen(input) {
+  if (input.files[0]) { const el=document.getElementById('file-chosen'); el.style.display='block'; el.textContent='✓ '+input.files[0].name; }
+}
+function fileDrop(e) {
+  e.preventDefault(); document.getElementById('file-drop').classList.remove('dragover');
+  const f=e.dataTransfer.files[0];
+  if (f&&f.type==='application/pdf') { const el=document.getElementById('file-chosen'); el.style.display='block'; el.textContent='✓ '+f.name; }
+  else showToast('Please upload a PDF file');
+}
+
+function submitPortfolio() {
+  const team=(document.getElementById('f-team').value||'').trim();
+  const thesis=(document.getElementById('f-thesis').value||'').trim();
+  const fi=document.getElementById('f-file');
+  if (!team) { showToast('Please enter your team name'); return; }
+  if (!thesis) { showToast('Please write your portfolio thesis'); return; }
+  if (pendingStocks.length<3) { showToast('Add at least 3 positions to your portfolio'); return; }
+  const used = totalAlloc();
+  if (used > 100) { showToast('Total allocation exceeds 100% — please adjust'); return; }
+  if (used === 0) { showToast('Please allocate your fund across positions'); return; }
+  const deckName=fi.files[0]?fi.files[0].name:'portfolio_deck.pdf';
+  const np={ id:Date.now(), team, thesis, holdings:[...pendingStocks], deckName, submittedAt:new Date().toISOString(), score:null, breakdown:{thesis:0,valuation:0,risk:0,presentation:0}, feedback:'', status:'pending', mine:true };
+  portfolios.unshift(np);
+  judgeScores[np.id]={ thesis:0,valuation:0,risk:0,presentation:0,feedback:'' };
+  pendingStocks=[];
+  showToast('Portfolio submitted — '+team);
+  setTimeout(()=>navigate('mypitches'),700);
+}
+
+// ── MY PITCHES ──
+function renderMyPitches() {
+  const mine=portfolios.filter(p=>p.mine);
+  const el=document.getElementById('view-mypitches');
+  if (!mine.length) {
+    el.innerHTML=`<div class="page-header"><div><div class="page-title">My submissions</div></div></div><div class="content"><div class="empty-state">You haven't submitted a portfolio yet.<br><br><button class="btn btn-green" onclick="navigate('submit')">Submit your portfolio →</button></div></div>`;
+    return;
+  }
+  el.innerHTML=`<div class="page-header"><div><div class="page-title">My submissions</div><div class="page-sub">Your portfolios and judge feedback</div></div></div>
+  <div class="content">${mine.map(p=>{
+    const scored=p.score!==null;
+    return `<div class="portfolio-detail">
+      <div class="pd-header">
+        <div><div class="pd-title">${p.team}</div><div class="pd-meta">Submitted ${new Date(p.submittedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${p.holdings.length} positions · ${p.deckName}</div></div>
+        <div style="display:flex;align-items:center;gap:10px">
+          ${scored?`<div class="pd-score">${p.score}</div>`:'<span class="stage-pill stage-pending">Awaiting scores</span>'}
+          <button class="delete-btn" onclick="deletePortfolio(${p.id})">Delete</button>
+        </div>
+      </div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:12px">${p.thesis}</div>
+      <table class="holdings-table">
+        <thead><tr><th>Ticker</th><th>Company</th><th>Direction</th><th>Allocation</th><th>£ Value</th><th>3m target</th><th>Date submitted</th></tr></thead>
+        <tbody>${p.holdings.map(h=>`<tr>
+          <td>${h.ticker}</td><td>${h.company}</td>
+          <td style="color:${h.direction==='long'?'var(--green)':'var(--red)'};font-weight:500">${h.direction.toUpperCase()}</td>
+          <td><span style="font-family:'DM Mono',monospace;font-weight:500;color:var(--green)">${h.alloc||0}%</span></td>
+          <td style="font-family:'DM Mono',monospace">${'£'+Math.round((h.alloc||0)/100*1000000).toLocaleString('en-GB')}</td>
+          <td>${h.target?'$'+h.target:'—'}</td>
+          <td>${h.submittedAt}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+      ${scored?`<div class="breakdown-grid">${['thesis','valuation','risk','presentation'].map(k=>`<div class="breakdown-cell"><div class="breakdown-num">${p.breakdown[k]}<span style="font-size:11px;color:var(--text3)">/5</span></div><div class="breakdown-lbl">${k}</div></div>`).join('')}</div>
+      <div class="feedback-quote">${p.feedback}</div>`:'<div style="font-size:13px;color:var(--text3);margin-top:10px">Judge feedback will appear here once scoring is complete.</div>'}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// ── JUDGE ──
+function renderJudge() {
+  if (!selectedPortfolioId) selectedPortfolioId=portfolios[0].id;
+  document.getElementById('view-judge').innerHTML=`
+    <div class="page-header"><div><div class="page-title">Score portfolios</div><div class="page-sub">Judge panel · ${portfolios.length} portfolios to review</div></div></div>
+    <div class="content">
+      <div class="judge-layout">
+        <div id="judge-detail-wrap"></div>
+        <div class="queue-card"><div class="queue-hdr">All portfolios</div><div id="queue-list"></div></div>
+      </div>
+    </div>`;
+  renderQueue();
+  renderJudgeDetail(selectedPortfolioId);
+}
+
+function renderQueue() {
+  const el=document.getElementById('queue-list');
+  if (!el) return;
+  el.innerHTML=portfolios.map(p=>{
+    const s=judgeScores[p.id];
+    const total=s?s.thesis+s.valuation+s.risk+s.presentation:0;
+    const str=total>0?Math.round(total/20*100):'—';
+    const isWinner = p.status === 'winner';
+    return `<div class="queue-item ${p.id===selectedPortfolioId?'selected':''}" onclick="selectPortfolio(${p.id})" style="${isWinner?'border-left:2px solid #ffd700;background:rgba(255,215,0,0.05)':''}">
+      <div><div class="qi-team">${isWinner?'★ ':''}<span style="${isWinner?'color:#ffd700':''}">${p.team}</span></div><div class="qi-stocks">${p.holdings.map(h=>h.ticker).join(' · ')}</div></div>
+      <div class="qi-score">${str}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectPortfolio(id) { selectedPortfolioId=id; renderQueue(); renderJudgeDetail(id); }
+
+function renderJudgeDetail(id) {
+  const p=portfolios.find(x=>x.id===id);
+  if (!p) return;
+  const s=judgeScores[id]||{thesis:0,valuation:0,risk:0,presentation:0,feedback:''};
+  const total=Math.round((s.thesis+s.valuation+s.risk+s.presentation)/20*100);
+  const cats=[
+    {key:'thesis',label:'Portfolio thesis',desc:'Coherence, conviction, and differentiation'},
+    {key:'valuation',label:'Valuation',desc:'3-month target price rigour across all positions'},
+    {key:'risk',label:'Risk & construction',desc:'Portfolio balance, hedging, and bear cases'},
+    {key:'presentation',label:'Deck & presentation',desc:'Clarity, structure, and supporting data'},
+  ];
+  const wrap=document.getElementById('judge-detail-wrap');
+  if (!wrap) return;
+  wrap.innerHTML=`<div class="judge-card">
+    <div class="jc-hdr">
+      <div><div class="jc-team">${p.team}</div><div class="jc-meta">${p.holdings.length} positions · submitted ${new Date(p.submittedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div></div>
+      <div><div class="jc-score" id="jc-total" style="color:${total>=80?'var(--green)':total>=60?'var(--amber)':'var(--text2)'}">${total||'—'}</div><div class="jc-score-sub">out of 100</div></div>
+    </div>
+    <div class="jc-sec">
+      <div class="jc-sec-lbl">Portfolio thesis</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.7">${p.thesis}</div>
+    </div>
+    <div class="jc-sec">
+      <div class="jc-sec-lbl">Holdings — 3-month targets as submitted</div>
+      ${p.holdings.map(h=>`<div class="holding-mini">
+        <div class="hm-ticker">${h.ticker}</div>
+        <div class="hm-company">${h.company}</div>
+        <div class="hm-dir ${h.direction}">${h.direction}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--green);margin-left:auto">${h.alloc||0}%</div>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text3)">${'£'+Math.round((h.alloc||0)/100*1000000).toLocaleString('en-GB')}</div>
+        <div class="hm-target">${h.target?'$'+h.target:'no target'}</div>
+        <div class="hm-date">${h.submittedAt}</div>
+      </div>`).join('')}
+      <div class="notice">Current prices not shown — compare 3-month targets against live market data independently to assess conviction accuracy.</div>
+    </div>
+    <div class="rubric-sec">
+      <div class="jc-sec-lbl">Scoring rubric</div>
+      ${cats.map(c=>`<div class="rubric-item">
+        <div class="rubric-top">
+          <div><div class="rubric-name">${c.label}</div><div class="rubric-desc">${c.desc}</div></div>
+          <div class="rubric-val" id="rv-${id}-${c.key}">${s[c.key]||0}/5</div>
+        </div>
+        <div class="stars">
+          ${[1,2,3,4,5].map(n=>`<div class="star ${n<=s[c.key]?'on':''}" onclick="setStar(${id},'${c.key}',${n})">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="${n<=s[c.key]?'var(--amber)':'none'}" stroke="var(--amber)" stroke-width="1.2"><polygon points="6,1 7.5,4.5 11,5 8.5,7.5 9,11 6,9.5 3,11 3.5,7.5 1,5 4.5,4.5"/></svg>
+          </div>`).join('')}
+        </div>
+      </div>`).join('')}
+    </div>
+    <div class="fb-sec">
+      <div class="jc-sec-lbl" style="margin-bottom:8px">Written feedback</div>
+      <textarea id="jfb-${id}" placeholder="Write constructive feedback covering the portfolio as a whole...">${s.feedback||''}</textarea>
+      <button class="save-btn" onclick="saveScores(${id})">Save scores →</button>
+      <button class="winner-btn ${p.status==='winner'?'is-winner':''}" onclick="declareWinner(${id})">${p.status==='winner'?'★ Winner declared — click to remove':'Declare as winner'}</button>
+    </div>
+  </div>`;
+}
+
+function setStar(pid,cat,val) {
+  if (!judgeScores[pid]) judgeScores[pid]={thesis:0,valuation:0,risk:0,presentation:0,feedback:''};
+  judgeScores[pid][cat]=val;
+  const rv=document.getElementById(`rv-${pid}-${cat}`);
+  if (rv) rv.textContent=val+'/5';
+  document.querySelectorAll(`#judge-detail-wrap .rubric-item`).forEach(item=>{
+    if (!item.querySelector(`#rv-${pid}-${cat}`)) return;
+    item.querySelectorAll('.star').forEach((s,i)=>{
+      s.classList.toggle('on',i<val);
+      s.querySelector('svg').setAttribute('fill',i<val?'var(--amber)':'none');
+    });
+  });
+  const s=judgeScores[pid];
+  const t=Math.round((s.thesis+s.valuation+s.risk+s.presentation)/20*100);
+  const disp=document.getElementById('jc-total');
+  if (disp){disp.textContent=t||'—';disp.style.color=t>=80?'var(--green)':t>=60?'var(--amber)':'var(--text2)';}
+}
+
+function saveScores(pid) {
+  const fb=document.getElementById('jfb-'+pid);
+  if (!judgeScores[pid]) judgeScores[pid]={};
+  judgeScores[pid].feedback=fb?fb.value:'';
+  const s=judgeScores[pid];
+  const total=Math.round((s.thesis+s.valuation+s.risk+s.presentation)/20*100);
+  const p=portfolios.find(x=>x.id===pid);
+  if (p&&total>0){p.score=total;p.status='scored';p.breakdown={thesis:s.thesis,valuation:s.valuation,risk:s.risk,presentation:s.presentation};p.feedback=s.feedback;}
+  renderQueue();
+  showToast('Scores saved — '+(p?p.team:''));
+}
+
+function deletePortfolio(id) {
+  if (!confirm('Are you sure? This cannot be undone — submissions are final.')) return;
+  const idx = portfolios.findIndex(p=>p.id===id);
+  if (idx > -1) { portfolios.splice(idx,1); delete judgeScores[id]; }
+  showToast('Portfolio deleted');
+  renderMyPitches();
+}
+
+function declareWinner(id) {
+  // toggle: if already winner, un-declare; else set as winner and clear others
+  const p = portfolios.find(x=>x.id===id);
+  if (!p) return;
+  if (p.status === 'winner') {
+    p.status = 'scored';
+  } else {
+    portfolios.forEach(x=>{ if(x.status==='winner') x.status='scored'; });
+    p.status = 'winner';
+  }
+  renderQueue();
+  renderJudgeDetail(id);
+  showToast(p.status==='winner' ? p.team+' declared winner!' : 'Winner declaration removed');
+}
+
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+</script>
+</body>
+</html>
